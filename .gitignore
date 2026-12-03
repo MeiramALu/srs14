@@ -7,3 +7,7 @@ dataset/train/
 dataset/val/
 dataset/test/
 *.cache
+err.txt
+out.txt
+*_log.txt
+*_err.txt
