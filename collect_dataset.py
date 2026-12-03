@@ -3,13 +3,14 @@
 Управление: клавиши 1-7 выбирают букву (М Е Й Р А Б К), ПРОБЕЛ — старт/стоп записи, Q — выход.
 Советы: меняйте угол, расстояние, фон и освещение; ~150-300 кадров на букву.
 """
-import time
+import sys, time
 import cv2
 import mediapipe as mp
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 from config import CLASSES, DATA, TRANSLIT
 
+SRC = sys.argv[1] if len(sys.argv) > 1 else 0
 PAD, EVERY = 0.15, 0.12  # отступ рамки, пауза между кадрами (сек)
 
 
@@ -30,18 +31,27 @@ def hand_box(lm, w, h):
     return x0, y0, x1, y1
 
 
+def open_cam(src):
+    """src: номер камеры (0,1..) или URL потока с телефона, напр. http://192.168.0.5:8080/video"""
+    if str(src) == "okam":
+        from window_cam import WindowCam
+        return WindowCam()
+    return cv2.VideoCapture(int(src), cv2.CAP_DSHOW) if str(src).isdigit() else cv2.VideoCapture(src)
+
+
 def main():
     (DATA / "raw" / "images").mkdir(parents=True, exist_ok=True)
     (DATA / "raw" / "labels").mkdir(parents=True, exist_ok=True)
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    cap = open_cam(sys.argv[1] if len(sys.argv) > 1 else 0)
     hands = mp.solutions.hands.Hands(max_num_hands=1, min_detection_confidence=0.6)
-    cls, rec, last = 0, False, 0
+    cls, rec, last, shown = 0, False, 0, False
     counts = {c: len(list((DATA / "raw" / "images").glob(f"{TRANSLIT[c]}_*.jpg"))) for c in CLASSES}
     while True:
         ok, frame = cap.read()
         if not ok:
             break
-        frame = cv2.flip(frame, 1)
+        if str(SRC) != "okam":
+            frame = cv2.flip(frame, 1)
         h, w = frame.shape[:2]
         res = hands.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         view = frame.copy()
@@ -59,6 +69,8 @@ def main():
         view = put_text(view, status, (10, 10), color=(0, 0, 255) if rec else (0, 255, 0))
         view = put_text(view, "1-7 буква | ПРОБЕЛ запись | Q выход", (10, h - 40), 22, (255, 255, 255))
         cv2.imshow("collect", view)
+        if not shown:
+            cv2.namedWindow("collect", cv2.WINDOW_NORMAL); cv2.resizeWindow("collect", 960, 540); cv2.moveWindow("collect", 20, 20); shown = True
         k = cv2.waitKey(1) & 0xFF
         if k == ord("q"): break
         if k == ord(" "): rec = not rec

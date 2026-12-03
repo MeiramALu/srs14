@@ -13,14 +13,20 @@ def put_text(img, text, xy, size=32, color=(0, 255, 0)):
     return cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
 
 
-def main(weights=str(ROOT / "best.pt"), cam=0):
+def main(weights=str(ROOT / "best.pt"), cam="0"):
     model = torch.hub.load(str(ROOT / "yolov5"), "custom", path=weights, source="local")
     model.conf = CONF
-    cap, nb = cv2.VideoCapture(cam, cv2.CAP_DSHOW), NameBuilder()
+    if str(cam) == "okam":
+        from window_cam import WindowCam
+        cap = WindowCam()
+    else:
+        cap = cv2.VideoCapture(int(cam), cv2.CAP_DSHOW) if str(cam).isdigit() else cv2.VideoCapture(cam)
+    nb = NameBuilder()
+    cv2.namedWindow("kz-sign", cv2.WINDOW_NORMAL); cv2.resizeWindow("kz-sign", 960, 540); cv2.moveWindow("kz-sign", 20, 20)
     while True:
         ok, frame = cap.read()
         if not ok: break
-        frame = cv2.flip(frame, 1)
+        frame = frame if str(cam) == "okam" else cv2.flip(frame, 1)
         det = model(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), size=640).xyxy[0].cpu().numpy()
         letter = None
         if len(det):
@@ -38,4 +44,4 @@ def main(weights=str(ROOT / "best.pt"), cam=0):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:2])
+    main(*sys.argv[1:3])

@@ -1,0 +1,6 @@
+path: C:/Users/Meiram/Documents/учеба/srs14/dataset
+train: train/images
+val: val/images
+test: test/images
+nc: 7
+names: ['М', 'Е', 'Й', 'Р', 'А', 'Б', 'К']
