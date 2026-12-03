@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pt
+!best.pt
+runs/
+dataset/raw/
+dataset/train/
+dataset/val/
+dataset/test/
